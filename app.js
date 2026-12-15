@@ -69,6 +69,98 @@ const signOutButton = document.getElementById("signOutButton");
 
 const myPhoto = document.getElementById("myPhoto");
 const myName = document.getElementById("myName");
+// Profile Edit Elements
+const editProfileButton = document.getElementById("editProfileButton");
+const profileEditModal = document.getElementById("profileEditModal");
+const editProfileName = document.getElementById("editProfileName");
+const editProfilePhoto = document.getElementById("editProfilePhoto");
+const saveProfileButton = document.getElementById("saveProfileButton");
+const cancelProfileButton = document.getElementById("cancelProfileButton");
+const profileEditMessage = document.getElementById("profileEditMessage");
+
+// Open Profile Edit Popup
+editProfileButton.addEventListener("click", () => {
+  editProfileName.value = myName.textContent;
+  editProfilePhoto.value = currentUser?.photoURL || "";
+
+  profileEditMessage.textContent = "";
+  profileEditModal.hidden = false;
+});
+
+// Close Popup
+cancelProfileButton.addEventListener("click", () => {
+  profileEditModal.hidden = true;
+});
+
+  // Save Profile Changes
+saveProfileButton.addEventListener("click", async () => {
+  if (!currentUser) return;
+
+  const newName = editProfileName.value.trim();
+  const newPhotoURL = editProfilePhoto.value.trim();
+
+  if (!newName) {
+    profileEditMessage.textContent = "Please enter your name.";
+    return;
+  }
+
+  if (newName.length > 50) {
+    profileEditMessage.textContent = "Name must be within 50 characters.";
+    return;
+  }
+
+  if (newPhotoURL) {
+    try {
+      const photoURL = new URL(newPhotoURL);
+
+      if (!["https:", "http:"].includes(photoURL.protocol)) {
+        throw new Error("Invalid URL");
+      }
+    } catch {
+      profileEditMessage.textContent = "Please enter a valid photo URL.";
+      return;
+    }
+  }
+
+  saveProfileButton.disabled = true;
+  profileEditMessage.textContent = "Saving...";
+
+  try {
+    const updatedProfile = {
+      uid: currentUser.uid,
+      displayName: newName,
+      email: (currentUser.email || "").toLowerCase(),
+      photoURL: newPhotoURL
+    };
+
+    await setDoc(
+      doc(db, "users", currentUser.uid),
+      updatedProfile,
+      { merge: true }
+    );
+
+    await setDoc(
+      doc(db, "publicProfiles", currentUser.uid),
+      updatedProfile,
+      { merge: true }
+    );
+
+    // Update profile on screen
+    myName.textContent = newName;
+    myPhoto.src = newPhotoURL;
+    myPhoto.style.visibility = newPhotoURL ? "visible" : "hidden";
+
+    profileEditMessage.textContent = "Profile updated successfully!";
+    profileEditModal.hidden = true;
+
+  } catch (error) {
+    console.error("Profile update error:", error);
+    profileEditMessage.textContent = "Update failed. Check Firebase Rules.";
+  } finally {
+    saveProfileButton.disabled = false;
+  }
+});
+
 const userSearch = document.getElementById("userSearch");
 const searchButton = document.getElementById("searchButton");
 const searchMessage = document.getElementById("searchMessage");
@@ -370,56 +462,47 @@ onAuthStateChanged(auth, async (user) => {
   myPhoto.style.visibility = user.photoURL ? "visible" : "hidden";
 
   try {
-   
-const profile = {
-  uid: user.uid,
-  displayName: user.displayName || "Tomodachi User",
-  email: (user.email || "").toLowerCase(),
-  photoURL: user.photoURL || ""
-};
+  const publicProfileRef = doc(db, "publicProfiles", user.uid);
+  const existingProfileSnap = await getDoc(publicProfileRef);
 
-await setDoc(
-  doc(db, "users", user.uid),
-  {
-    ...profile,
-    lastSeen: serverTimestamp()
-  },
-  { merge: true }
-);
+  const savedProfile = existingProfileSnap.exists()
+    ? existingProfileSnap.data()
+    : {};
 
-await setDoc(
-  doc(db, "publicProfiles", user.uid),
-  profile,
-  { merge: true }
-);
+  const profile = {
+    uid: user.uid,
+    displayName: savedProfile.displayName || user.displayName || "Tomodachi User",
+    email: (user.email || "").toLowerCase(),
+    photoURL: typeof savedProfile.photoURL === "string"
+      ? savedProfile.photoURL
+      : (user.photoURL || "")
+  };
 
+  myName.textContent = profile.displayName;
+  myPhoto.src = profile.photoURL;
+  myPhoto.style.visibility = profile.photoURL ? "visible" : "hidden";
 
-    message.textContent = "Profile saved.";
-  } catch (error) {
-    console.error("Profile save error:", error);
-    message.textContent = "Could not save profile. Check Firestore Rules.";
-  }
-  loadChatList();
-  startPresence();
-});
+  await setDoc(
+    doc(db, "users", user.uid),
+    {
+      ...profile,
+      lastSeen: serverTimestamp()
+    },
+    { merge: true }
+  );
 
-loginButton.addEventListener("click", async () => {
-  if (busy) return;
+  await setDoc(
+    publicProfileRef,
+    profile,
+    { merge: true }
+  );
 
-  busy = true;
-  loginButton.disabled = true;
+  message.textContent = "Profile loaded successfully.";
 
-  try {
-    if (currentUser) {
-      await signOut(auth);
-    } else {
-      message.textContent = "Signing in...";
-      await signInWithPopup(auth, provider);
-    }
-  } catch (error) {
-    console.error("Authentication error:", error);
-    message.textContent = "Login failed: " + error.message;
-  } finally {
+} catch (error) {
+  console.error("Profile save error:", error);
+  message.textContent = "Could not save profile. Check Firestore Rules.";
+} finally {
     busy = false;
     loginButton.disabled = false;
   }

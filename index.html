@@ -38,13 +38,44 @@
         <button id="signOutButton" class="signout-button">Sign out</button>
       </header>
 
-      <div class="profile-area">
-        <img id="myPhoto" class="avatar" alt="Your profile photo">
-        <div>
-          <strong id="myName">Your name</strong>
-          <p>Online</p>
-        </div>
-      </div>
+
+        <div class="profile-area">
+  <img id="myPhoto" class="avatar" alt="Your profile photo">
+
+  <div>
+    <strong id="myName">Your name</strong>
+    <p>Online</p>
+  </div>
+
+  <button id="editProfileButton" type="button">
+    Edit Profile
+  </button>
+</div>
+
+<!-- Edit Profile Modal -->
+<div id="profileEditModal" class="profile-modal" hidden>
+  <div class="profile-modal-content">
+    <h3>Edit Your Profile</h3>
+
+    <label for="editProfileName">Your Name</label>
+    <input id="editProfileName" type="text"
+      placeholder="Enter your name">
+
+    <label for="editProfilePhoto">Profile Photo URL</label>
+    <input id="editProfilePhoto" type="url"
+      placeholder="Paste photo URL">
+
+    <p id="profileEditMessage"></p>
+
+    <button id="saveProfileButton" type="button">
+      Save Changes
+    </button>
+
+    <button id="cancelProfileButton" type="button">
+      Cancel
+    </button>
+  </div>
+</div>
 
       <div class="search-area">
         <input id="userSearch" type="email"

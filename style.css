@@ -420,3 +420,51 @@ button:disabled {
 .message-status.seen {
   color: #2196f3;
 }
+/* Profile Edit Button */
+#editProfileButton {
+  margin-left: auto;
+  padding: 7px 12px;
+  border: none;
+  border-radius: 6px;
+  background: #075e54;
+  color: white;
+  cursor: pointer;
+}
+
+/* Profile Edit Popup */
+.profile-modal {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.6);
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  z-index: 1000;
+}
+
+.profile-modal[hidden] {
+  display: none;
+}
+
+.profile-modal-content {
+  background: white;
+  color: #222;
+  padding: 25px;
+  border-radius: 12px;
+  width: 90%;
+  max-width: 350px;
+}
+
+.profile-modal-content input {
+  display: block;
+  width: 100%;
+  box-sizing: border-box;
+  padding: 10px;
+  margin: 8px 0 15px;
+}
+
+.profile-modal-content button {
+  padding: 9px 14px;
+  margin-right: 5px;
+  cursor: pointer;
+}
